@@ -132,6 +132,38 @@ def test_text_sidecar_is_skipped_when_disabled(output_dir):
     assert not (output_dir / "safe" / "img.txt").exists()
 
 
+def test_text_sidecar_collision_uses_free_stem(output_dir):
+    call_save_images(path="safe", filename="img", save_text_as_txt=True, text="png text")
+    second = call_save_images(path="safe", filename="img", extension="jpg", save_text_as_txt=True, text="jpg text")
+    assert second == ["img_01.jpg"]
+    assert (output_dir / "safe" / "img.png").is_file()
+    assert (output_dir / "safe" / "img.txt").read_text(encoding="utf-8") == "png text"
+    assert (output_dir / "safe" / "img_01.jpg").is_file()
+    assert (output_dir / "safe" / "img_01.txt").read_text(encoding="utf-8") == "jpg text"
+
+
+def test_rejects_traversal_via_text_sidecar_symlink(output_dir, monkeypatch):
+    outside = output_dir.parent / "outside.txt"
+    outside.write_text("keep", encoding="utf-8")
+    (output_dir / "safe").mkdir()
+    (output_dir / "safe" / "img.txt").symlink_to(outside)
+    # Simulate the stem being considered free (e.g. a link created after the collision check)
+    monkeypatch.setattr(ImageSaver, "get_base_suffix", staticmethod(lambda *args, **kwargs: None))
+    with pytest.raises(ValueError):
+        call_save_images(path="safe", filename="img", save_text_as_txt=True, text="new")
+    assert outside.read_text(encoding="utf-8") == "keep"
+
+
+def test_rejects_traversal_via_json_sidecar_symlink(output_dir):
+    outside = output_dir.parent / "outside.json"
+    outside.write_text("keep", encoding="utf-8")
+    (output_dir / "safe").mkdir()
+    (output_dir / "safe" / "img.json").symlink_to(outside)
+    with pytest.raises(ValueError):
+        call_save_images(path="safe", filename="img", save_workflow_as_json=True)
+    assert outside.read_text(encoding="utf-8") == "keep"
+
+
 def test_symlink_escape_is_rejected(output_dir):
     outside = output_dir.parent / "outside"
     outside.mkdir()

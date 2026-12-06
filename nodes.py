@@ -77,22 +77,22 @@ def apply_custom_counter_format(filename: str, counter: int) -> str:
 
     return re.sub(pattern, replace_format, filename)
 
-def save_json(image_info: dict[str, Any] | None, filename: str) -> None:
+def save_json(image_info: dict[str, Any] | None, filepath: str) -> None:
     try:
         workflow = (image_info or {}).get('workflow')
         if workflow is None:
             print('No image info found, skipping saving of JSON')
-        with open(f'{filename}.json', 'w') as workflow_file:
+        with open(filepath, 'w') as workflow_file:
             json.dump(workflow, workflow_file)
-            print(f'Saved workflow to {filename}.json')
+            print(f'Saved workflow to {filepath}')
     except Exception as e:
         print(f'Failed to save workflow as json due to: {e}, proceeding with the remainder of saving execution')
 
-def save_text(text: str, filename: str) -> None:
+def save_text(text: str, filepath: str) -> None:
     try:
-        with open(f'{filename}.txt', 'w', encoding='utf-8') as text_file:
+        with open(filepath, 'w', encoding='utf-8') as text_file:
             text_file.write(text)
-            print(f'Saved text to {filename}.txt')
+            print(f'Saved text to {filepath}')
     except Exception as e:
         print(f'Failed to save text as txt due to: {e}, proceeding with the remainder of saving execution')
 
@@ -503,7 +503,7 @@ class ImageSaver:
         result_paths: list[str] = list()
         num_images = len(images)
         # Calculate base suffix once before the loop to avoid re-scanning after each save
-        base_suffix = ImageSaver.get_base_suffix(output_path, filename_prefix, extension, num_images)
+        base_suffix = ImageSaver.get_base_suffix(output_path, filename_prefix, extension, num_images, save_text_as_txt)
         for idx, image in enumerate(images):
             i = 255. * image.cpu().numpy()
             img = Image.fromarray(np.clip(i, 0, 255).astype(np.uint8))
@@ -515,10 +515,10 @@ class ImageSaver:
             save_image(img, filepath, extension, quality_jpeg_or_webp, lossless_webp, optimize_png, metadata.a111_params, prompt, extra_pnginfo, embed_workflow)
 
             if save_workflow_as_json:
-                save_json(extra_pnginfo, resolve_within_output(path, current_filename_prefix))
+                save_json(extra_pnginfo, resolve_within_output(path, f"{current_filename_prefix}.json"))
 
             if save_text_as_txt:
-                save_text(text, resolve_within_output(path, current_filename_prefix))
+                save_text(text, resolve_within_output(path, f"{current_filename_prefix}.txt"))
 
             # Relative to the caller's path, for the UI preview
             result_paths.append(os.path.join(filename_subdir, final_filename))
@@ -611,9 +611,14 @@ class ImageSaver:
         return prompt
 
     @staticmethod
-    def get_base_suffix(output_path: str, filename_prefix: str, extension: str, batch_size: int) -> int | None:
-        """Calculate the base suffix for batch naming. Returns None for single images with no existing files."""
-        existing_files = [f for f in os.listdir(output_path) if f.startswith(filename_prefix) and f.endswith(extension)]
+    def get_base_suffix(output_path: str, filename_prefix: str, extension: str, batch_size: int, save_text_as_txt: bool = False) -> int | None:
+        """Calculate the base suffix for batch naming. Returns None for single images with no existing files.
+        With save_text_as_txt, a stem whose .txt sidecar exists also counts as taken, so saving the same
+        name with another image extension cannot overwrite the first image's text."""
+        existing_files = [
+            f for f in os.listdir(output_path)
+            if f.startswith(filename_prefix) and (f.endswith(f".{extension}") or (save_text_as_txt and f.endswith(".txt")))
+        ]
 
         # For single images with no existing files, return None (no suffix needed)
         if batch_size == 1 and not existing_files:
