@@ -49,7 +49,7 @@ def make_metadata(**overrides):
     return Metadata(**defaults)
 
 
-def call_save_images(path, filename="test", extension="png", save_workflow_as_json=False):
+def call_save_images(path, filename="test", extension="png", save_workflow_as_json=False, save_text_as_txt=False, text=""):
     return ImageSaver.save_images(
         images=[make_image()],
         filename_pattern=filename,
@@ -65,6 +65,8 @@ def call_save_images(path, filename="test", extension="png", save_workflow_as_js
         counter=0,
         time_format="%Y-%m-%d-%H%M%S",
         metadata=make_metadata(),
+        save_text_as_txt=save_text_as_txt,
+        text=text,
     )
 
 
@@ -118,6 +120,16 @@ def test_rejects_traversal_via_json_sidecar(output_dir):
     with pytest.raises(ValueError):
         call_save_images(path="safe", filename="../../../escape", save_workflow_as_json=True)
     assert list(output_dir.rglob("*.json")) == []
+
+
+def test_saves_text_sidecar_with_image_filename(output_dir):
+    call_save_images(path="safe", filename="sub/img", save_text_as_txt=True, text="hello\nworld")
+    assert (output_dir / "safe" / "sub" / "img.txt").read_text(encoding="utf-8") == "hello\nworld"
+
+
+def test_text_sidecar_is_skipped_when_disabled(output_dir):
+    call_save_images(path="safe", filename="img", text="hello")
+    assert not (output_dir / "safe" / "img.txt").exists()
 
 
 def test_symlink_escape_is_rejected(output_dir):

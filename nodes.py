@@ -88,6 +88,14 @@ def save_json(image_info: dict[str, Any] | None, filename: str) -> None:
     except Exception as e:
         print(f'Failed to save workflow as json due to: {e}, proceeding with the remainder of saving execution')
 
+def save_text(text: str, filename: str) -> None:
+    try:
+        with open(f'{filename}.txt', 'w', encoding='utf-8') as text_file:
+            text_file.write(text)
+            print(f'Saved text to {filename}.txt')
+    except Exception as e:
+        print(f'Failed to save text as txt due to: {e}, proceeding with the remainder of saving execution')
+
 def make_pathname(filename: str, width: int, height: int, seed: int, modelname: str, counter: int, time_format: str, sampler_name: str, steps: int, cfg: float, scheduler_name: str, denoise: float, clip_skip: int, custom: str, label: str = "") -> str:
     # Process custom format patterns first
     filename = apply_custom_time_format(filename)
@@ -299,6 +307,8 @@ class ImageSaverSimple:
                 "time_format":           ("STRING",   {"default": "%Y-%m-%d-%H%M%S", "multiline": False,            "tooltip": "timestamp format"}),
                 "label":                 ("STRING",   {"default": "", "multiline": False,                           "tooltip": "plain string usable in the filename/path via %label, independent of the metadata's custom field"}),
                 "show_preview":          ("BOOLEAN",  {"default": True,                                             "tooltip": "if True, displays saved images in the UI preview"}),
+                "save_text_as_txt":      ("BOOLEAN",  {"default": False,                                            "tooltip": "if True, also saves the text as a separate TXT file"}),
+                "text":                  ("STRING",   {"default": "", "multiline": True,                            "tooltip": "text to save into the TXT file"}),
             },
             "hidden": {
                 "prompt": "PROMPT",
@@ -331,6 +341,8 @@ class ImageSaverSimple:
         counter: int = 0,
         time_format: str = "%Y-%m-%d-%H%M%S",
         label: str = "",
+        save_text_as_txt: bool = False,
+        text: str = "",
         prompt: dict[str, Any] | None = None,
         extra_pnginfo: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
@@ -339,7 +351,7 @@ class ImageSaverSimple:
 
         path = make_pathname(path, metadata.width, metadata.height, metadata.seed, metadata.modelname, counter, time_format, metadata.sampler_name, metadata.steps, metadata.cfg, metadata.scheduler_name, metadata.denoise, metadata.clip_skip, metadata.custom, label)
 
-        filenames = ImageSaver.save_images(images, filename, extension, path, quality_jpeg_or_webp, lossless_webp, optimize_png, prompt, extra_pnginfo, save_workflow_as_json, embed_workflow, counter, time_format, metadata, label=label)
+        filenames = ImageSaver.save_images(images, filename, extension, path, quality_jpeg_or_webp, lossless_webp, optimize_png, prompt, extra_pnginfo, save_workflow_as_json, embed_workflow, counter, time_format, metadata, label=label, save_text_as_txt=save_text_as_txt, text=text)
 
         result: dict[str, Any] = {
             "result": (metadata.final_hashes, metadata.a111_params),
@@ -469,6 +481,8 @@ class ImageSaver:
         time_format: str,
         metadata: Metadata,
         label: str = "",
+        save_text_as_txt: bool = False,
+        text: str = "",
     ) -> list[str]:
         filename_prefix = make_filename(filename_pattern, metadata.width, metadata.height, metadata.seed, metadata.modelname, counter, time_format, metadata.sampler_name, metadata.steps, metadata.cfg, metadata.scheduler_name, metadata.denoise, metadata.clip_skip, metadata.custom, label)
 
@@ -502,6 +516,9 @@ class ImageSaver:
 
             if save_workflow_as_json:
                 save_json(extra_pnginfo, resolve_within_output(path, current_filename_prefix))
+
+            if save_text_as_txt:
+                save_text(text, resolve_within_output(path, current_filename_prefix))
 
             # Relative to the caller's path, for the UI preview
             result_paths.append(os.path.join(filename_subdir, final_filename))
