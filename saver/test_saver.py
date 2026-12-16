@@ -7,7 +7,7 @@ import pytest
 from PIL import Image, features
 import piexif
 import piexif.helper
-from .saver import save_image
+from .saver import EXTENSIONS, save_image
 
 def get_default_workflow():
     """Read the default workflow from the JSON file."""
@@ -202,3 +202,45 @@ def test_save_webp_avif(setup_test_env, extension, lossless, quality):
                 assert not any(k in exif_dict["0th"] for k in (piexif.ImageIFD.Make, piexif.ImageIFD.Model)), "WEBP should not contain prompt or workflow data"
     finally:
         saved_image.close()
+
+
+@pytest.mark.skipif("jxl" not in EXTENSIONS, reason="pillow-jxl-plugin unavailable")
+@pytest.mark.parametrize("mode", ["RGB", "RGBA"])
+@pytest.mark.parametrize("embed_workflow", [True, False])
+def test_save_jxl(tmp_path, mode, embed_workflow):
+    image = Image.frombytes(mode, (32, 32), bytes(range(256)) * (4 * len(mode)))
+    if mode == "RGBA":
+        image.putpixel((0, 0), (255, 50, 45, 0))
+    path = tmp_path / "image.jxl"
+    params = "青空\nSteps: 20, Seed: 123"
+    workflow = get_large_workflow(100000)
+    prompt = {"1": {"inputs": {"seed": 123}}}
+    save_image(image, str(path), "jxl", 20, False, False, params, prompt, {"workflow": workflow}, embed_workflow)
+
+    assert b"Exif\0\0\0\0MM\0*" in path.read_bytes()
+    with Image.open(path) as saved:
+        assert saved.mode == mode
+        assert saved.tobytes() == image.tobytes()
+        exif = piexif.load(saved.info["exif"])
+        assert piexif.helper.UserComment.load(exif["Exif"][piexif.ExifIFD.UserComment]) == params
+        if embed_workflow:
+            assert json.loads(exif["0th"][piexif.ImageIFD.Make].removeprefix(b"workflow:")) == workflow
+            assert json.loads(exif["0th"][piexif.ImageIFD.Model].removeprefix(b"prompt:")) == prompt
+        else:
+            assert piexif.ImageIFD.Make not in exif["0th"]
+            assert piexif.ImageIFD.Model not in exif["0th"]
+
+
+def test_save_jxl_without_metadata(tmp_path):
+    path = tmp_path / "plain.jxl"
+    image = Image.new("RGB", (16, 16), "red")
+    if "jxl" not in EXTENSIONS:
+        with pytest.raises(RuntimeError, match="pillow-jxl-plugin"):
+            save_image(image, str(path), "jxl", 100, True, False, "", None, None, False)
+        assert not path.exists()
+        return
+
+    save_image(image, str(path), "jxl", 100, True, False, "", None, None, False)
+    with Image.open(path) as saved:
+        assert saved.tobytes() == image.tobytes()
+        assert not saved.info.get("exif")
