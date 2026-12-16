@@ -2,7 +2,7 @@
 
 # Save image with generation metadata in ComfyUI
 
-Allows you to save images with their **generation metadata**. Includes the metadata compatible with *Civitai* geninfo auto-detection. Works with PNG, JPG, WEBP and AVIF. All formats store the a1111-style parameters and can embed the full workflow in comfy format (stable for PNG; for JPEG only if it fits the 64 KB EXIF limit). **Includes hashes of Models, LoRAs and embeddings for proper resource linking** on civitai.
+Allows you to save images with their **generation metadata**. Includes the metadata compatible with *Civitai* geninfo auto-detection. Works with PNG, JPG, WEBP, AVIF and optional JPEG XL. All formats store the a1111-style parameters and can embed the full workflow in comfy format (stable for PNG; for JPEG only if it fits the 64 KB EXIF limit). **Includes hashes of Models, LoRAs and embeddings for proper resource linking** on civitai.
 
 You can find example workflows in the [`examples`](./examples) directory.
 <img width="1288" height="1039" alt="workflow" src="https://github.com/user-attachments/assets/dbbb9f67-afa3-48a2-8cd3-e4116393f8e0" />
@@ -41,7 +41,20 @@ If it prints `False`, upgrade Pillow in that same environment, then restart Comf
 | Windows portable | `python_embeded\python.exe -m pip install -U "pillow>=11.2"` (from the ComfyUI_windows_portable folder) |
 | venv / manual install | activate the venv, then `python -m pip install -U "pillow>=11.2"` |
 
-Linux distribution packages of Pillow can lack AVIF support even when they are new enough; use a venv with Pillow from pip in that case. All other formats work with any Pillow version.
+Linux distribution packages of Pillow can lack AVIF support even when they are new enough; use a venv with Pillow from pip in that case.
+
+### Lossless JPEG XL (optional)
+
+Install [pillow-jxl-plugin](https://pypi.org/project/pillow-jxl-plugin/) in the Python environment that runs ComfyUI, then restart ComfyUI.
+
+| Setup | Command |
+|---|---|
+| Windows portable | `python_embeded\python.exe -m pip install "pillow-jxl-plugin>=1.3.8"` |
+| venv / manual install | `python -m pip install "pillow-jxl-plugin>=1.3.8"` |
+
+Select `jxl` as the extension. JPEG XL preserves the 8-bit RGB or RGBA pixels passed to the encoder. The JPEG/WebP quality and WebP lossless settings have no effect on JXL.
+
+To restore a workflow, save with `embed_workflow` enabled and drop the file on the canvas. This requires Image Saver’s custom file drop handler, which is enabled by default. Image Saver reads the uncompressed EXIF box directly, so workflow recovery also works in browsers that cannot preview JXL images.
 
 ## Customization of file/folder names
 

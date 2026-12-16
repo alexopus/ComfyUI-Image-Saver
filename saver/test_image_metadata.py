@@ -8,7 +8,7 @@ from PIL import Image, features
 from PIL.PngImagePlugin import PngInfo
 
 from .image_metadata import display_rows, edit_parameters, parse_parameters, parse_settings, read_image_metadata
-from .saver import save_image
+from .saver import EXTENSIONS, save_image
 
 PARAMETERS = """beautiful scenery, purple galaxy bottle,
 (masterpiece:1.2), <lora:style:0.8>
@@ -19,6 +19,7 @@ Steps: 30, Sampler: DPM++ 2M SDE Karras, CFG scale: 7.0, Seed: 42, Size: 832x121
 PROMPT = {"3": {"class_type": "KSampler", "inputs": {"seed": 7, "steps": 25, "cfg": 5.5, "sampler_name": "euler", "scheduler": "beta", "denoise": 1.0, "positive": ["6", 0], "negative": ["7", 0], "model": ["4", 0]}}}
 WORKFLOW = {"nodes": [], "links": []}
 
+requires_jxl = pytest.mark.skipif("jxl" not in EXTENSIONS, reason="pillow-jxl-plugin unavailable")
 requires_avif = pytest.mark.skipif(not features.check("avif"), reason="Pillow built without AVIF support")
 
 
@@ -45,7 +46,11 @@ def test_parse_settings_handles_quoted_values_and_commas():
     assert settings == {"Steps": "20", "Lora hashes": "a: 123, b: 456", "Sampler": "Euler a", "Version": "v1.10.1"}
 
 
-@pytest.mark.parametrize("extension", ["png", "jpeg", "webp", pytest.param("avif", marks=requires_avif)])
+@pytest.mark.parametrize("extension", [
+    "png", "jpeg", "webp",
+    pytest.param("avif", marks=requires_avif),
+    pytest.param("jxl", marks=requires_jxl),
+])
 def test_round_trip_with_image_saver(tmp_path, extension):
     path = os.path.join(tmp_path, f"img.{extension}")
     save_image(Image.new("RGB", (64, 48), "red"), path, extension, 90, False, False, PARAMETERS, PROMPT, {"workflow": WORKFLOW}, True)

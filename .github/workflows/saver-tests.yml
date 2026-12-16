@@ -27,6 +27,12 @@ jobs:
         python -m pip install --upgrade pip
         pip install pytest pillow piexif numpy requests
 
+    - name: Install optional JPEG XL codec
+      if: matrix.python-version == '3.12'
+      run: |
+        pip install pillow-jxl-plugin==1.3.8
+        python -c "from saver.saver import EXTENSIONS; assert 'jxl' in EXTENSIONS"
+
     - name: Test saver module
       run: |
         cd saver
