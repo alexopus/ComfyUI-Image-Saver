@@ -1,3 +1,8 @@
+# v1.29.0
+
+- Add "Get Model Name (Image Saver)": outputs the model name stored on a `MODEL` by "Checkpoint Loader with Name" or "UNet loader with Name", so the name no longer has to be wired separately to the saver. The name is kept through LoRAs and other patch nodes; it is empty for models from other loaders, and after a merge it is the first model's name (#145).
+- Add optional lossless JPEG XL (`jxl`) output to Image Saver and Image Saver Simple (#148). Appears as an extension once `pillow-jxl-plugin` is installed (see README). Stores the A1111 parameters and the workflow/prompt in an uncompressed EXIF box, so the workflow can be dropped back into ComfyUI through Image Saver's file drop handler (stock ComfyUI does not read JXL). Always lossless; the JPEG/WebP quality settings have no effect. About 11% smaller than lossless WebP in our tests, but neither Civitai nor ComfyUI support JXL, so use WebP or PNG for sharing.
+
 # v1.28.0
 
 - Add "Load Image with Metadata": Load Image plus the generation metadata stored in the file, as `metadata`, `positive` and `negative` outputs. Connect `metadata` to Image Saver Simple to keep the original prompt, settings and Civitai resources when saving a processed version, e.g. an upscale. The node shows the metadata as soon as an image is selected, without running the workflow, as a table or as text, both copyable. Reads PNG, JPEG, WebP and AVIF from Image Saver, A1111/Forge and ComfyUI; for images without A1111 parameters, values are read from the embedded workflow (best effort). Proposed in #143.
