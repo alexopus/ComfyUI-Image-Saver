@@ -101,6 +101,19 @@ def test_folder_in_filename_does_not_overwrite(output_dir):
     assert sorted(p.name for p in (output_dir / "sub").iterdir()) == ["img.png", "img_01.png"]
 
 
+@pytest.mark.parametrize("existing,filename,expected", [
+    # the name itself ends with a number (%seed, %counter): its copy gets _01, not that number + 1
+    (["img_1234.png"], "img_1234", "img_1234_01.png"),
+    # files that only start with the name are not copies of it
+    (["img_123.png"], "img_12", "img_12.png"),
+    (["img_12_07.png", "img_123_08.png"], "img_12", "img_12_08.png"),
+    (["img_01.png", "img_02.png"], "img", "img_03.png"),
+])
+def test_suffix_counts_only_copies_of_the_same_name(existing, filename, expected, output_dir):
+    for name in existing:
+        (output_dir / name).write_bytes(b"")
+    assert call_save_images(path="", filename=filename) == [expected]
+
 @pytest.mark.parametrize("path,filename,expected", [
     ("", "img", {"filename": "img.png", "subfolder": ""}),
     ("safe", "img", {"filename": "img.png", "subfolder": "safe"}),

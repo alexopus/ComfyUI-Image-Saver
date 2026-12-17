@@ -596,19 +596,17 @@ class ImageSaver:
     @staticmethod
     def get_base_suffix(output_path: str, filename_prefix: str, extension: str, batch_size: int) -> int | None:
         """Calculate the base suffix for batch naming. Returns None for single images with no existing files."""
-        existing_files = [f for f in os.listdir(output_path) if f.startswith(filename_prefix) and f.endswith(extension)]
+        # Only the file named like the prefix and its numbered copies (prefix_NN) count: a longer name that
+        # starts with the prefix is another file, and a number that is part of the prefix is not a suffix
+        same_name = re.compile(re.escape(filename_prefix) + r'(?:_(\d+))?\.' + re.escape(extension))
+        existing_files = [m for m in map(same_name.fullmatch, os.listdir(output_path)) if m]
 
         # For single images with no existing files, return None (no suffix needed)
         if batch_size == 1 and not existing_files:
             return None
 
         # For batches or when files exist, calculate base suffix
-        suffixes: list[int] = []
-        for f in existing_files:
-            name, _ = os.path.splitext(f)
-            parts = name.split('_')
-            if parts[-1].isdigit():
-                suffixes.append(int(parts[-1]))
+        suffixes: list[int] = [int(m.group(1)) for m in existing_files if m.group(1)]
 
         if suffixes:
             return max(suffixes) + 1
