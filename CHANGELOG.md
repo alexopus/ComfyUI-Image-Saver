@@ -1,3 +1,7 @@
+# v1.29.1
+
+- Fixed copy suffixes for filenames that end with a number (e.g. `%seed`, `%counter`) or that are the start of another file's name: a second `img_1234` is now saved as `img_1234_01` instead of `img_1234_1235`, and a new name like `img_12` is no longer given a suffix just because `img_123` exists (#149).
+
 # v1.29.0
 
 - Add "Get Model Name (Image Saver)": outputs the model name stored on a `MODEL` by "Checkpoint Loader with Name" or "UNet loader with Name", so the name no longer has to be wired separately to the saver. The name is kept through LoRAs and other patch nodes; it is empty for models from other loaders, and after a merge it is the first model's name (#145).
