@@ -10,6 +10,7 @@ from .random_tag_picker import RandomTagPicker, RandomCharacterPicker, RandomArt
 from .nodes_vae import VAEForceIndividualImages
 from .nodes_image_loader import LoadImageWithMetadata
 from .nodes_metadata_edit import EditMetadata
+from .nodes_outpaint import OutpaintPlanner
 
 NODE_CLASS_MAPPINGS: dict[str, Any] = {
     "Checkpoint Loader with Name (Image Saver)": CheckpointLoaderWithName,
@@ -43,6 +44,7 @@ NODE_CLASS_MAPPINGS: dict[str, Any] = {
     "Conditioning Concat Optional (Image Saver)": ConditioningConcatOptional,
     "RandomShapeGenerator": RandomShapeGenerator,
     "Empty Latent (Image Saver)": EmptyLatent,
+    "Outpaint Planner (Image Saver)": OutpaintPlanner,
     "Civitai Hash Fetcher (Image Saver)": CivitaiHashFetcher,
     "Random Tag Picker (Image Saver)": RandomTagPicker,
     "Random Character Picker (Image Saver)": RandomCharacterPicker,

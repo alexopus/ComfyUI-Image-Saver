@@ -66,6 +66,7 @@ def _install_comfyui_stubs() -> None:
         "SCHEDULERS": ["normal", "karras", "exponential", "simple", "beta"],
     }))
     comfy.sd = _stub_module("comfy.sd")  # loader functions are monkeypatched per test
+    comfy.utils = _stub_module("comfy.utils")  # common_upscale is monkeypatched per test
     _stub_module(
         "comfy.sd1_clip",
         escape_important=lambda *a, **kw: None,
