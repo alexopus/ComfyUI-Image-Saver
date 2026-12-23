@@ -1,3 +1,7 @@
+# v1.30.0
+
+- Add "Outpaint Planner (Image Saver)": sizes an outpaint canvas from a source image. Pick a direction (right, left, down, up, or both sides of an axis) and either a pixel amount or a target aspect ratio (e.g. 16:9); the canvas is capped at `max_megapixels` (default 1024²) and aligned to a multiple of `alignment` (default 16). Outputs the resized image, the canvas size and the padding per side, for `ImagePadForOutpaint` or nodes that take a canvas size and direction.
+
 # v1.29.1
 
 - Fixed copy suffixes for filenames that end with a number (e.g. `%seed`, `%counter`) or that are the start of another file's name: a second `img_1234` is now saved as `img_1234_01` instead of `img_1234_1235`, and a new name like `img_12` is no longer given a suffix just because `img_123` exists (#149).
