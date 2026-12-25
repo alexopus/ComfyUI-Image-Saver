@@ -11,6 +11,7 @@ from .nodes_vae import VAEForceIndividualImages
 from .nodes_image_loader import LoadImageWithMetadata
 from .nodes_metadata_edit import EditMetadata
 from .nodes_outpaint import OutpaintPlanner
+from .nodes_batch import BatchImagesOptional
 
 NODE_CLASS_MAPPINGS: dict[str, Any] = {
     "Checkpoint Loader with Name (Image Saver)": CheckpointLoaderWithName,
@@ -50,6 +51,7 @@ NODE_CLASS_MAPPINGS: dict[str, Any] = {
     "Random Character Picker (Image Saver)": RandomCharacterPicker,
     "Random Artist Picker (Image Saver)": RandomArtistPicker,
     "VAE Force Individual Images (Image Saver)": VAEForceIndividualImages,
+    BatchImagesOptional.NODE_ID: BatchImagesOptional,
 }
 
 WEB_DIRECTORY = "js"
