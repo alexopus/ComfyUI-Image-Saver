@@ -1,3 +1,7 @@
+# v1.31.0
+
+- Add "Batch Images Optional (Image Saver)": like core's Batch Images, but every input is optional, so unconnected inputs and inputs from muted nodes are skipped. With no images at all it outputs None, so a switch node (e.g. rgthree's Any Switch) can fall back to another input.
+
 # v1.30.0
 
 - Add "Outpaint Planner (Image Saver)": sizes an outpaint canvas from a source image. Pick a direction (right, left, down, up, or both sides of an axis) and either a pixel amount or a target aspect ratio (e.g. 16:9); the canvas is capped at `max_megapixels` (default 1024²) and aligned to a multiple of `alignment` (default 16). Outputs the resized image, the canvas size and the padding per side, for `ImagePadForOutpaint` or nodes that take a canvas size and direction.
